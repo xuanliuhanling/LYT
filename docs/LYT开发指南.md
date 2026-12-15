@@ -23,6 +23,8 @@ python benchmarks/run_benchmark.py
 
 # 运行用 LYT 编写的示例应用（带脚本输入演示）
 python -m lyt app/dungeon.lyt < app/demo_input.txt
+# Windows PowerShell 5 不支持 "<" 重定向，可改用管道：
+# Get-Content app/demo_input.txt | python -m lyt app/dungeon.lyt
 ```
 
 在 Windows PowerShell 下同样适用；解释器内部会把标准输入输出编码设置为 UTF-8。
