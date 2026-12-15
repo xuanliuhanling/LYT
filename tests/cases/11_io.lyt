@@ -1,0 +1,7 @@
+# 基本输入输出
+let name = input("姓名: ")
+let age = int(input("年龄: "))
+print("你好,", name)
+print("明年你", age + 1, "岁")
+assert_eq(name, "Alice")
+assert_eq(age, 42)

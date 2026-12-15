@@ -1,0 +1,61 @@
+# for-in 遍历数组、字符串、range，以及 break/continue
+var total = 0
+for x in [1, 2, 3, 4] {
+    total = total + x
+}
+assert_eq(total, 10)
+
+let chars = []
+for ch in "lyt" {
+    push(chars, ch)
+}
+assert_eq(chars, ["l", "y", "t"])
+
+assert_eq(range(3), [0, 1, 2])
+assert_eq(range(2, 5), [2, 3, 4])
+assert_eq(range(0, 10, 3), [0, 3, 6, 9])
+assert_eq(range(5, 0, -2), [5, 3, 1])
+assert_eq(range(5, 5), [])
+assert_eq(range(0), [])
+
+var rsum = 0
+for n in range(1, 11) {
+    rsum = rsum + n
+}
+assert_eq(rsum, 55)
+
+var skipped = 0
+for n in range(10) {
+    if n % 2 == 0 {
+        continue
+    }
+    if n == 7 {
+        break
+    }
+    skipped = skipped + 1
+}
+assert_eq(skipped, 3)
+
+var pairs = 0
+for a in [1, 2] {
+    for b in [10, 20, 30] {
+        if b == 20 {
+            continue
+        }
+        pairs = pairs + 1
+    }
+}
+assert_eq(pairs, 4)
+
+let i = 99
+for i in [1, 2, 3] {
+    assert_eq(i <= 3, true)
+}
+assert_eq(i, 99)
+
+var collected = []
+for item in [1, 2, 3] {
+    push(collected, item * item)
+}
+assert_eq(collected, [1, 4, 9])
+print("for 循环测试通过")

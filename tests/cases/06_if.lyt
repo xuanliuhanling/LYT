@@ -1,0 +1,63 @@
+# if / elif / else 与嵌套分支
+fn classify(n) {
+    if n < 0 {
+        return "negative"
+    } elif n == 0 {
+        return "zero"
+    } elif n < 10 {
+        return "small"
+    } else {
+        return "big"
+    }
+}
+assert_eq(classify(-3), "negative")
+assert_eq(classify(0), "zero")
+assert_eq(classify(5), "small")
+assert_eq(classify(99), "big")
+
+fn grade(score) {
+    if score >= 60 {
+        if score >= 90 {
+            return "A"
+        } else {
+            return "pass"
+        }
+    } else {
+        return "fail"
+    }
+}
+assert_eq(grade(95), "A")
+assert_eq(grade(70), "pass")
+assert_eq(grade(30), "fail")
+
+var y = 0
+if false {
+    y = 1
+}
+elif true {
+    y = 2
+}
+else {
+    y = 3
+}
+assert_eq(y, 2)
+
+var single = 0
+if true { single = 5 }
+assert_eq(single, 5)
+
+let flag = 0
+if true {
+} else {
+    flag = 1
+}
+assert_eq(flag, 0)
+
+var shadow = 1
+if true {
+    var shadow = 2
+    shadow = 3
+    assert_eq(shadow, 3)
+}
+assert_eq(shadow, 1)
+print("分支控制测试通过")

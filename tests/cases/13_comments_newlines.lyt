@@ -1,0 +1,21 @@
+# 注释、空行、跨行数组与尾随逗号
+let a = 1   # 行尾注释
+
+# 空行后的语句
+let arr = [
+    1,  # 数组中的注释
+    2,
+    3,
+]
+assert_eq(len(arr), 3)
+assert_eq(arr, [1, 2, 3])
+
+fn add(a, b) { return a + b }
+assert_eq(add(1, 2,), 3)
+
+let nested = [
+    [1, 2],
+    [3, 4],
+]
+assert_eq(nested[1][0], 3)
+print("注释与换行测试通过")

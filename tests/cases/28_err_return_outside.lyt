@@ -1,0 +1,2 @@
+# 在函数外使用 return 应报错
+return 1

@@ -1,0 +1,2 @@
+# 使用未定义变量应报错
+print(unknown_var)

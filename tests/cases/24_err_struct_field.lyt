@@ -1,0 +1,6 @@
+# 访问结构体不存在的字段应报错
+struct P {
+    x: 0
+}
+let p = P()
+print(p.y)

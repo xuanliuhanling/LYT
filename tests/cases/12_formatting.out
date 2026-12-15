@@ -1,0 +1,8 @@
+42 true false nil text
+[1, "two", true, nil, [3, 4]]
+Point(x = 1, y = "a")
+Point(x = 1, y = "a")
+line1
+line2
+
+3 x

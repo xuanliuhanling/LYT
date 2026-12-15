@@ -1,0 +1,59 @@
+# 布尔、比较、逻辑运算与真值规则
+assert_eq(1 < 2, true)
+assert_eq(2 <= 2, true)
+assert_eq(3 > 4, false)
+assert_eq(4 >= 4, true)
+assert_eq(1 == 1, true)
+assert_eq(1 != 1, false)
+assert_eq(1 == true, false)
+assert_eq(0 == false, false)
+assert_eq(nil == nil, true)
+assert_eq(nil == false, false)
+assert_eq(true and false, false)
+assert_eq(true and true, true)
+assert_eq(false or true, true)
+assert_eq(false or false, false)
+assert_eq(not false, true)
+assert_eq(not nil, true)
+assert_eq(not 0, false)
+assert_eq(not "", false)
+assert_eq(not 1 == 2, true)
+assert_eq(not (1 == 1), false)
+assert_eq(typeof(true), "bool")
+assert_eq(typeof(nil), "nil")
+assert_eq(1 and "x", true)
+assert_eq(nil or 0, true)
+assert_eq(0 or nil, true)
+
+var calls = 0
+fn bump() {
+    calls = calls + 1
+    return true
+}
+assert_eq(false and bump(), false)
+assert_eq(calls, 0)
+assert_eq(true or bump(), true)
+assert_eq(calls, 0)
+assert_eq(true and bump(), true)
+assert_eq(calls, 1)
+assert_eq(false or bump(), true)
+assert_eq(calls, 2)
+
+var branch = ""
+if 0 {
+    branch = "zero-truthy"
+}
+if "" {
+    branch = branch + "-empty-truthy"
+}
+if [] {
+    branch = branch + "-array-truthy"
+}
+if nil {
+    branch = "bad"
+}
+if false {
+    branch = "bad"
+}
+assert_eq(branch, "zero-truthy-empty-truthy-array-truthy")
+print("布尔与逻辑测试通过")

@@ -1,0 +1,47 @@
+# while 循环、break 与 continue
+var sum = 0
+var i = 1
+while i <= 100 {
+    sum = sum + i
+    i = i + 1
+}
+assert_eq(sum, 5050)
+assert_eq(i, 101)
+
+var count = 0
+while true {
+    count = count + 1
+    if count == 5 {
+        break
+    }
+}
+assert_eq(count, 5)
+
+var evens = 0
+var k = 0
+while k < 10 {
+    k = k + 1
+    if k % 2 == 1 {
+        continue
+    }
+    evens = evens + 1
+}
+assert_eq(evens, 5)
+assert_eq(k, 10)
+
+var outer = 0
+var inner_total = 0
+while outer < 3 {
+    outer = outer + 1
+    var j = 0
+    while j < 5 {
+        j = j + 1
+        if j == 3 {
+            break
+        }
+        inner_total = inner_total + 1
+    }
+}
+assert_eq(outer, 3)
+assert_eq(inner_total, 6)
+print("while 循环测试通过")

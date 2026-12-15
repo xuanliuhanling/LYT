@@ -1,0 +1,13 @@
+# 值的打印格式
+struct Point {
+    x: 0,
+    y: 0
+}
+print(42, true, false, nil, "text")
+print([1, "two", true, nil, [3, 4]])
+let p = Point(1, "a")
+print(p)
+print(str(p))
+print("line1\nline2")
+print()
+print(1 + 2, "x")

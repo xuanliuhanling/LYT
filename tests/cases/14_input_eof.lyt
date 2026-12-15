@@ -1,0 +1,5 @@
+# 标准输入到达结尾时 input() 返回 nil
+let line = input()
+assert_eq(line, nil)
+let line2 = input()
+assert_eq(line2, nil)
