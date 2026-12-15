@@ -1,0 +1,18 @@
+# 示例：你好，LYT
+let name = "LYT"
+print("你好，" + name)
+
+struct Point {
+    x: 0,
+    y: 0
+}
+
+fn distance_sq(a, b) {
+    let dx = a.x - b.x
+    let dy = a.y - b.y
+    return dx * dx + dy * dy
+}
+
+let p = Point(3, 4)
+print("距离平方 =", distance_sq(p, Point()))
+print([1, 2, 3] |> len)
