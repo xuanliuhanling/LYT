@@ -1,0 +1,80 @@
+# LYT 性能测试脚本
+# 包含三个典型计算任务：素数计数、递归斐波那契、冒泡排序
+# 与 benchmark.py 中的算法、输入规模完全一致
+
+fn count_primes(limit) {
+    var count = 0
+    var n = 2
+    while n <= limit {
+        var is_prime = true
+        var d = 2
+        while d * d <= n {
+            if n % d == 0 {
+                is_prime = false
+                break
+            }
+            d = d + 1
+        }
+        if is_prime {
+            count = count + 1
+        }
+        n = n + 1
+    }
+    return count
+}
+
+fn fib(n) {
+    if n < 2 {
+        return n
+    }
+    return fib(n - 1) + fib(n - 2)
+}
+
+fn bubble_sort(source) {
+    let a = []
+    for x in source {
+        push(a, x)
+    }
+    let n = len(a)
+    var i = 0
+    while i < n {
+        var j = 0
+        while j < n - 1 - i {
+            if a[j] > a[j + 1] {
+                let tmp = a[j]
+                a[j] = a[j + 1]
+                a[j + 1] = tmp
+            }
+            j = j + 1
+        }
+        i = i + 1
+    }
+    return a
+}
+
+fn function_sum(values) {
+    var total = 0
+    for value in values {
+        total = total + value
+    }
+    return total
+}
+
+let primes = count_primes(20000)
+let fib_value = fib(21)
+
+var data = []
+var seed = 12345
+var k = 0
+while k < 300 {
+    seed = (seed * 1103515245 + 12345) % 2147483648
+    push(data, seed % 10000)
+    k = k + 1
+}
+let sorted = bubble_sort(data)
+
+print("primes =", primes)
+print("fib =", fib_value)
+print("sorted_first =", sorted[0])
+print("sorted_last =", sorted[len(sorted) - 1])
+print("sorted_sum =", function_sum(sorted))
