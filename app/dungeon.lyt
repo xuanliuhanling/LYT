@@ -1,0 +1,561 @@
+# ============================================================
+# 文字地牢探险游戏 —— LYT 语言应用
+# 玩法：探索三层地牢，经历战斗、宝箱、陷阱与泉水，
+#       击败第三层魔王即可通关。
+# 随机性由确定性线性同余生成器产生，可复现。
+# ============================================================
+
+# ---------- 数据结构 ----------
+
+struct Player {
+    hp: 60,
+    max_hp: 60,
+    atk: 10,
+    defense: 4,
+    gold: 0,
+    potions: 2,
+    level: 1,
+    exp: 0,
+    exp_next: 20
+}
+
+struct Enemy {
+    name: "怪物",
+    hp: 20,
+    max_hp: 20,
+    atk: 6,
+    defense: 1,
+    gold: 10,
+    exp: 10,
+    boss: false
+}
+
+struct Room {
+    kind: "enemy",
+    title: "",
+    detail: ""
+}
+
+struct Floor {
+    name: "",
+    intro: "",
+    rooms: []
+}
+
+struct Rng {
+    next: nil,
+    roll: nil,
+    chance: nil
+}
+
+struct Handler {
+    kind: "",
+    run: nil
+}
+
+# ---------- 确定性随机数（闭包实现线性同余生成器） ----------
+
+fn make_rng(seed) {
+    var state = seed % 2147483648
+    fn next() {
+        state = (state * 1103515245 + 12345) % 2147483648
+        return state
+    }
+    fn roll(lo, hi) {
+        return lo + next() % (hi - lo + 1)
+    }
+    fn chance(percent) {
+        return next() % 100 < percent
+    }
+    return Rng(next, roll, chance)
+}
+
+# ---------- 输入与文本工具 ----------
+
+fn ask(prompt) {
+    let line = input(prompt)
+    if line == nil {
+        return nil
+    }
+    return line
+}
+
+fn is_digit_char(ch) {
+    return ch >= "0" and ch <= "9"
+}
+
+fn parse_menu_int(s) {
+    if s == "" {
+        return -1
+    }
+    for ch in s {
+        if not is_digit_char(ch) {
+            return -1
+        }
+    }
+    return int(s)
+}
+
+fn status_line(p) {
+    return ("生命 " + str(p.hp) + "/" + str(p.max_hp) +
+        " | 攻击 " + str(p.atk) +
+        " | 防御 " + str(p.defense) +
+        " | 金币 " + str(p.gold) +
+        " | 药水 " + str(p.potions) +
+        " | 等级 " + str(p.level))
+}
+
+fn show_status(p) {
+    print("")
+    print("===== 角色状态 =====")
+    print("等级 " + str(p.level) + "    经验 " + str(p.exp) + "/" + str(p.exp_next))
+    print("生命 " + str(p.hp) + "/" + str(p.max_hp))
+    print("攻击 " + str(p.atk) + "    防御 " + str(p.defense))
+    print("金币 " + str(p.gold) + "    药水 " + str(p.potions))
+    print("====================")
+}
+
+# ---------- 角色成长 ----------
+
+fn potion_heal_amount(p) {
+    return 20 + p.level * 8
+}
+
+fn heal_player(p, amount) {
+    let before = p.hp
+    p.hp = p.hp + amount
+    if p.hp > p.max_hp {
+        p.hp = p.max_hp
+    }
+    return p.hp - before
+}
+
+fn gain_exp(p, exp) {
+    p.exp = p.exp + exp
+    print("获得 " + str(exp) + " 点经验。")
+    while p.exp >= p.exp_next {
+        p.exp = p.exp - p.exp_next
+        p.level = p.level + 1
+        p.max_hp = p.max_hp + 14
+        p.hp = p.max_hp
+        p.atk = p.atk + 3
+        p.defense = p.defense + 2
+        p.potions = p.potions + 1
+        p.exp_next = p.exp_next + 12 + p.level * 4
+        print("★ 升级！你达到了 " + str(p.level) + " 级：")
+        print("  生命上限 +14 并完全恢复，攻击 +3，防御 +2，获得 1 瓶药水。")
+    }
+}
+
+fn gain_rewards(p, gold, exp) {
+    p.gold = p.gold + gold
+    print("获得 " + str(gold) + " 金币。")
+    gain_exp(p, exp)
+}
+
+# ---------- 敌人数据 ----------
+
+fn enemy_pool(floor_no) {
+    if floor_no == 1 {
+        return [
+            Enemy("史莱姆", 22, 22, 6, 1, 8, 8, false),
+            Enemy("洞穴蝙蝠", 18, 18, 7, 0, 6, 7, false),
+            Enemy("哥布林斥候", 26, 26, 8, 2, 12, 11, false),
+        ]
+    } elif floor_no == 2 {
+        return [
+            Enemy("骷髅兵", 36, 36, 11, 3, 20, 17, false),
+            Enemy("腐化蜘蛛", 30, 30, 12, 2, 18, 16, false),
+            Enemy("石像鬼", 44, 44, 12, 5, 26, 23, false),
+        ]
+    } else {
+        return [
+            Enemy("黑暗骑士", 55, 55, 15, 5, 35, 30, false),
+            Enemy("深渊法师", 46, 46, 18, 3, 38, 33, false),
+        ]
+    }
+}
+
+fn pick_enemy(floor_no, rng) {
+    let pool = enemy_pool(floor_no)
+    let idx = rng.roll(0, len(pool) - 1)
+    return pool[idx]
+}
+
+fn make_boss() {
+    return Enemy("深渊魔王·萨麦尔", 105, 105, 17, 5, 250, 100, true)
+}
+
+# ---------- 战斗系统 ----------
+
+fn calc_player_damage(p, enemy, rng) {
+    let crit = rng.chance(12)
+    var dmg = p.atk + rng.roll(-2, 3) - enemy.defense
+    if crit {
+        dmg = dmg * 3 / 2
+    }
+    if dmg < 1 {
+        dmg = 1
+    }
+    return [dmg, crit]
+}
+
+fn enemy_attack(p, enemy, rng) {
+    let crit = rng.chance(15)
+    var dmg = enemy.atk + rng.roll(-2, 2) - p.defense
+    if crit {
+        dmg = dmg * 3 / 2
+    }
+    if dmg < 1 {
+        dmg = 1
+    }
+    p.hp = p.hp - dmg
+    if crit {
+        print("★ " + enemy.name + " 发动了致命一击，对你造成 " + str(dmg) + " 点伤害！")
+    } else {
+        print(enemy.name + " 反击，对你造成 " + str(dmg) + " 点伤害。")
+    }
+    if p.hp <= 0 {
+        p.hp = 0
+        print("你的生命归零，倒在了黑暗之中……")
+        return "dead"
+    }
+    return "ok"
+}
+
+fn run_combat(p, enemy, rng) {
+    print("")
+    print("【战斗开始】" + enemy.name +
+        "  生命 " + str(enemy.hp) + "/" + str(enemy.max_hp) +
+        "  攻击 " + str(enemy.atk) + "  防御 " + str(enemy.defense))
+    print(status_line(p))
+    while p.hp > 0 and enemy.hp > 0 {
+        print("")
+        print("你的生命 " + str(p.hp) + "/" + str(p.max_hp) +
+            " | 敌方生命 " + str(enemy.hp) + "/" + str(enemy.max_hp))
+        let action = ask("战斗行动 [1 攻击 / 2 喝药水 / 3 逃跑]: ")
+        if action == nil {
+            return "eof"
+        }
+        if action == "1" {
+            let res = calc_player_damage(p, enemy, rng)
+            let dmg = res[0]
+            let crit = res[1]
+            enemy.hp = enemy.hp - dmg
+            if enemy.hp < 0 {
+                enemy.hp = 0
+            }
+            if crit {
+                print("会心一击！你对 " + enemy.name + " 造成了 " + str(dmg) + " 点伤害。")
+            } else {
+                print("你挥剑攻击，对 " + enemy.name + " 造成了 " + str(dmg) + " 点伤害。")
+            }
+            if enemy.hp <= 0 {
+                print(enemy.name + " 倒下了！")
+                break
+            }
+        } elif action == "2" {
+            if p.potions <= 0 {
+                print("你的药水已经用完了！")
+                continue
+            }
+            p.potions = p.potions - 1
+            let healed = heal_player(p, potion_heal_amount(p))
+            print("你喝下一瓶药水，恢复了 " + str(healed) +
+                " 点生命。（剩余药水 " + str(p.potions) + "）")
+        } elif action == "3" {
+            if enemy.boss {
+                print("魔王封锁了退路，你无法逃跑！")
+            } elif rng.chance(40) {
+                print("你抓住破绽，成功逃离了战斗！")
+                return "fled"
+            } else {
+                print("逃跑失败！" + enemy.name + " 趁机发动了攻击。")
+            }
+        } else {
+            print("无效的指令，请输入 1、2 或 3。")
+            continue
+        }
+        if enemy.hp > 0 {
+            let result = enemy_attack(p, enemy, rng)
+            if result == "dead" {
+                return "dead"
+            }
+        }
+    }
+    if p.hp <= 0 {
+        return "dead"
+    }
+    print("")
+    print("【战斗胜利】你击败了 " + enemy.name + "！")
+    gain_rewards(p, enemy.gold, enemy.exp)
+    return "win"
+}
+
+# ---------- 房间事件 ----------
+
+fn handle_enemy(p, room, floor_no, rng) {
+    print("")
+    print("—— " + room.title + " ——")
+    print(room.detail)
+    let enemy = pick_enemy(floor_no, rng)
+    print("一只 " + enemy.name + " 拦住了你的去路！")
+    let result = run_combat(p, enemy, rng)
+    if result == "win" {
+        return "ok"
+    }
+    return result
+}
+
+fn handle_boss(p, room, floor_no, rng) {
+    print("")
+    print("—— " + room.title + " ——")
+    print(room.detail)
+    let boss = make_boss()
+    print("魔王 " + boss.name + " 从王座上缓缓站起，整个殿堂都在震颤！")
+    let result = run_combat(p, boss, rng)
+    if result == "win" {
+        return "win"
+    }
+    return result
+}
+
+fn handle_chest(p, room, floor_no, rng) {
+    print("")
+    print("—— " + room.title + " ——")
+    print(room.detail)
+    let gold = 18 + floor_no * 8 + rng.roll(0, 12)
+    p.gold = p.gold + gold
+    print("你打开宝箱，发现了 " + str(gold) + " 枚金币！")
+    if rng.chance(50) {
+        p.potions = p.potions + 1
+        print("你在宝箱夹层里找到一瓶治疗药水！（药水 +1）")
+    } else {
+        print("宝箱里还藏着一本古旧的手札，阅读后有所领悟。")
+        gain_exp(p, 5 + rng.roll(0, 5))
+    }
+    return "ok"
+}
+
+fn handle_trap(p, room, floor_no, rng) {
+    print("")
+    print("—— " + room.title + " ——")
+    print(room.detail)
+    if rng.chance(35) {
+        print("你及时察觉了机关，侧身躲过了陷阱！")
+        return "ok"
+    }
+    var dmg = 8 + floor_no * 5 + rng.roll(0, 6) - p.defense
+    if dmg < 2 {
+        dmg = 2
+    }
+    p.hp = p.hp - dmg
+    print("机关触发！飞箭与落石袭来，你受到了 " + str(dmg) + " 点伤害。")
+    if p.hp <= 0 {
+        p.hp = 0
+        print("你倒在了陷阱之下……")
+        return "dead"
+    }
+    return "ok"
+}
+
+fn handle_fountain(p, room, floor_no, rng) {
+    print("")
+    print("—— " + room.title + " ——")
+    print(room.detail)
+    let amount = 30 + floor_no * 5 + rng.roll(0, 10)
+    let healed = heal_player(p, amount)
+    if healed <= 0 {
+        print("泉水清澈见底，但你的生命已经满了，只好装了一瓶泉水备用。")
+        p.potions = p.potions + 1
+    } else {
+        print("你掬起泉水饮下，恢复了 " + str(healed) + " 点生命。")
+        if rng.chance(35) {
+            p.potions = p.potions + 1
+            print("泉眼旁还漂着一只干净的药瓶，你把它装满了（药水 +1）。")
+        }
+    }
+    return "ok"
+}
+
+fn dispatch_event(handlers, kind, p, room, floor_no, rng) {
+    for h in handlers {
+        if h.kind == kind {
+            return h.run(p, room, floor_no, rng)
+        }
+    }
+    print("这里什么也没有发生。")
+    return "ok"
+}
+
+# ---------- 地牢地图 ----------
+
+fn build_dungeon() {
+    let f1 = Floor(
+        "第一层 · 潮湿的地窖",
+        "石阶通向阴冷的地下，空气中弥漫着霉味。",
+        [
+            Room("enemy", "幽暗走廊", "火把在墙上摇曳，前方传来窸窣的声响。"),
+            Room("chest", "废弃储藏室", "角落里堆着几个落满灰尘的木箱。"),
+            Room("trap", "机关长廊", "地砖排列得有些反常，似乎暗藏机关。"),
+            Room("fountain", "地下泉眼", "一汪清泉从岩缝中缓缓涌出。"),
+        ]
+    )
+    let f2 = Floor(
+        "第二层 · 白骨回廊",
+        "墙壁上嵌着无数白骨，幽绿色的磷火忽明忽暗。",
+        [
+            Room("enemy", "骸骨大厅", "成堆的白骨中，有什么东西正在蠕动。"),
+            Room("trap", "毒雾通道", "淡紫色的雾气在脚下缓缓流动。"),
+            Room("chest", "守墓人密室", "石门后是一间狭小的密室，石台上放着宝箱。"),
+            Room("enemy", "回廊尽头", "沉重的脚步声由远及近。"),
+            Room("fountain", "月光水潭", "一束月光不知从何处洒下，照亮了水潭。"),
+        ]
+    )
+    let f3 = Floor(
+        "第三层 · 魔王殿堂",
+        "巨大的黑曜石王座矗立在殿堂尽头，空气灼热而压抑。",
+        [
+            Room("enemy", "王座前厅", "披甲的守卫察觉到了入侵者。"),
+            Room("chest", "贡品库", "历代冒险者留下的贡品堆成了小山。"),
+            Room("fountain", "暗影之泉", "泉水泛着微光，似乎蕴含着强大的治愈之力。"),
+            Room("boss", "王座之间", "深渊魔王·萨麦尔端坐在王座之上，猩红的双眼锁定了你。"),
+        ]
+    )
+    return [f1, f2, f3]
+}
+
+fn show_floor_intro(floor_data) {
+    print("")
+    print("================")
+    print(floor_data.name)
+    print(floor_data.intro)
+    print("本层共有 " + str(len(floor_data.rooms)) + " 个房间。")
+    print("================")
+}
+
+# ---------- 主流程 ----------
+
+fn main() {
+    print("========================================")
+    print("        地 牢 探 险 者  ·  LYT")
+    print("========================================")
+    print("传说地牢深处沉睡着深渊魔王，击败它的人将获得无上荣耀。")
+    print("你握紧手中的旧剑，踏入了地牢入口……")
+
+    let rng = make_rng(20241215)
+    let p = Player()
+    let dungeon = build_dungeon()
+    let handlers = [
+        Handler("enemy", handle_enemy),
+        Handler("chest", handle_chest),
+        Handler("trap", handle_trap),
+        Handler("fountain", handle_fountain),
+        Handler("boss", handle_boss),
+    ]
+
+    var floor_idx = 0
+    var room_idx = 0
+    var state = "playing"
+
+    show_floor_intro(dungeon[floor_idx])
+
+    while state == "playing" {
+        let floor_data = dungeon[floor_idx]
+        let room_count = len(floor_data.rooms)
+        print("")
+        print("[" + floor_data.name + "] 进度 " + str(room_idx + 1) + "/" + str(room_count) + " | " + status_line(p))
+        print("1. 探索下一个房间")
+        print("2. 查看角色状态")
+        print("3. 使用治疗药水")
+        print("4. 购买治疗药水（30 金币）")
+        print("0. 退出游戏")
+        let raw = ask("请输入选项: ")
+        if raw == nil {
+            print("")
+            print("输入已结束，游戏自动退出。")
+            state = "eof"
+            break
+        }
+        let choice = parse_menu_int(raw)
+        if choice == 1 {
+            let room = floor_data.rooms[room_idx]
+            let result = dispatch_event(handlers, room.kind, p, room, floor_idx + 1, rng)
+            if result == "eof" {
+                print("")
+                print("输入已结束，游戏自动退出。")
+                state = "eof"
+                break
+            }
+            if result == "dead" {
+                state = "dead"
+                break
+            }
+            if result == "win" {
+                state = "win"
+                break
+            }
+            room_idx = room_idx + 1
+            if room_idx >= room_count {
+                if floor_idx + 1 < len(dungeon) {
+                    floor_idx = floor_idx + 1
+                    room_idx = 0
+                    print("")
+                    print("这一层的探索结束了。你推开沉重的石门，沿石阶走向更深处……")
+                    show_floor_intro(dungeon[floor_idx])
+                } else {
+                    state = "win"
+                    break
+                }
+            }
+        } elif choice == 2 {
+            show_status(p)
+        } elif choice == 3 {
+            if p.hp >= p.max_hp {
+                print("你的生命已经满了，不需要喝药水。")
+            } elif p.potions <= 0 {
+                print("你没有治疗药水了。")
+            } else {
+                p.potions = p.potions - 1
+                let healed = heal_player(p, potion_heal_amount(p))
+                print("你喝下一瓶治疗药水，恢复了 " + str(healed) + " 点生命。（剩余药水 " + str(p.potions) + "）")
+            }
+        } elif choice == 4 {
+            if p.gold < 30 {
+                print("金币不足，商贩摇了摇头。（需要 30 金币）")
+            } else {
+                p.gold = p.gold - 30
+                p.potions = p.potions + 1
+                print("你花 30 金币买了一瓶治疗药水。（剩余金币 " + str(p.gold) + "，药水 " + str(p.potions) + "）")
+            }
+        } elif choice == 0 {
+            print("你收起武器，转身离开了地牢。期待你的再次挑战！")
+            state = "quit"
+            break
+        } else {
+            print("无效的选项，请输入 0 到 4 之间的数字。")
+        }
+    }
+
+    if state == "win" {
+        print("")
+        print("========================================")
+        print("              通 关 胜 利 ！")
+        print("========================================")
+        print("深渊魔王轰然倒下，地牢中的黑暗随之消散。")
+        print("最终等级：" + str(p.level) + " | 生命：" + str(p.hp) + "/" + str(p.max_hp))
+        print("攻击：" + str(p.atk) + " | 防御：" + str(p.defense))
+        print("金币：" + str(p.gold) + " | 药水：" + str(p.potions))
+        print("恭喜你，勇敢的地牢探险者！")
+    } elif state == "dead" {
+        print("")
+        print("========================================")
+        print("              探 险 失 败")
+        print("========================================")
+        print("你的生命归零，倒在了地牢深处。")
+        print("最终等级：" + str(p.level) + " | 金币：" + str(p.gold))
+        print("地牢仍在等待下一位挑战者……")
+    }
+}
+
+main()
