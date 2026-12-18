@@ -1,8 +1,9 @@
 # LYT 开发指南（面向人类开发者）
 
 本指南说明如何安装、运行、测试、扩展 LYT 解释器，以及如何基于 LYT 语言开发程序。
-语言语法细节见 [LYT语法规则.md](LYT语法规则.md)；给编程 Agent 使用的 Skill 文档见
-[.trae/skills/lyt/SKILL.md](../.trae/skills/lyt/SKILL.md)。
+语言语法细节见 [LYT语法规则.md](LYT语法规则.md)；测试用例逐项说明见
+[测试用例说明.md](测试用例说明.md)；验收演示与答辩准备见 [验收答辩指南.md](验收答辩指南.md)；
+给编程 Agent 使用的 Skill 文档见 [.trae/skills/lyt/SKILL.md](../.trae/skills/lyt/SKILL.md)。
 
 ## 1. 快速开始
 
@@ -111,7 +112,7 @@ LYT 采用经典的“词法分析 → 递归下降解析 → AST 树遍历求�
 - 正常功能（01–14）：整数算术与优先级、字符串/转义/下标、布尔与真值规则/短路、数组、结构体、`if/elif/else`、`while`/`break`/`continue`、`for-in`/`range`、函数/递归/匿名函数/闭包/管道、作用域与遮蔽、输入输出（`.in` + `.out`）、打印格式（`.out`）、注释与跨行语法、`input()` EOF 行为。
 - 错误路径（15–29）：`let` 重新赋值、未定义标识符、除零、下标越界、类型不匹配、语法错误、参数个数错误、循环外 `break`、断言失败、结构体缺字段、字符串下标赋值、`for` 非可迭代对象、词法错误、函数外 `return`、空数组 `pop`。
 
-新增用例：在 `tests/cases/` 添加 `NN_name.lyt`（以及可选 `.in` / `.out` / `.expect_error`），运行 `python tests/run_tests.py` 即可。
+新增用例：在 `tests/cases/` 添加 `NN_name.lyt`（以及可选 `.in` / `.out` / `.expect_error`），运行 `python tests/run_tests.py` 即可。每个用例的覆盖点与预期结果见 [测试用例说明.md](测试用例说明.md)。
 
 ## 5. 扩展语言
 

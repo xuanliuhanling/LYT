@@ -1,0 +1,21 @@
+# 闭包计数器与管道 `|>` 组合
+struct Counter {
+    label: "计数器",
+    value: 0
+}
+
+fn make_inc(counter) {
+    return fn(step) {
+        counter.value = counter.value + step
+        return counter.value
+    }
+}
+
+let c = Counter("点击", 0)
+let inc = make_inc(c)
+let history = []
+for step in [1, 2, 3, 4] {
+    push(history, step |> inc)
+}
+print(c.label, "变化记录:", history)
+print("最终值:", c.value)

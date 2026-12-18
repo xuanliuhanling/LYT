@@ -62,12 +62,23 @@ print(hero.name, 10 |> heal)   # 冒险者 110
 | --- | --- |
 | 语法规则文档 | [docs/LYT语法规则.md](docs/LYT语法规则.md) |
 | 解释器源程序 | [lyt/](lyt/)（`lexer.py`、`parser.py`、`nodes.py`、`interpreter.py`、`__main__.py`、`errors.py`） |
-| 黑盒测试集与一键测试 | [tests/run_tests.py](tests/run_tests.py)、[tests/cases/](tests/cases/) |
+| 黑盒测试集与一键测试 | [tests/run_tests.py](tests/run_tests.py)、[tests/cases/](tests/cases/)、[docs/测试用例说明.md](docs/测试用例说明.md) |
 | 性能测试脚本与报告 | [benchmarks/benchmark.lyt](benchmarks/benchmark.lyt)、[benchmarks/benchmark.py](benchmarks/benchmark.py)、[benchmarks/性能测试报告.md](benchmarks/性能测试报告.md) |
 | 开发指南与 AI Skill | [docs/LYT开发指南.md](docs/LYT开发指南.md)、[.trae/skills/lyt/SKILL.md](.trae/skills/lyt/SKILL.md)、[AGENTS.md](AGENTS.md) |
+| 验收与答辩资料 | [docs/验收答辩指南.md](docs/验收答辩指南.md)（演示流程、讲解提纲、源码导览、18 个问答） |
+| 示例程序 | [examples/](examples/)：`hello.lyt`、`fizzbuzz.lyt`、`primes.lyt`、`closure_counter.lyt` |
 | Agent 开发的 LYT 应用及记录 | [app/dungeon.lyt](app/dungeon.lyt)、[app/开发记录.md](app/开发记录.md)、[app/demo_input.txt](app/demo_input.txt) |
 | 系统介绍 PPT | [ppt/LYT系统介绍.pptx](ppt/LYT系统介绍.pptx)（生成脚本 `ppt/build_ppt.py`） |
 | Git 历史记录 | `git log` |
+
+## 示例程序
+
+```bash
+python -m lyt examples/hello.lyt            # 结构体、函数、管道入门
+python -m lyt examples/fizzbuzz.lyt         # 条件分支与循环
+python -m lyt examples/primes.lyt           # 函数、while、数组与 range
+python -m lyt examples/closure_counter.lyt  # 闭包、结构体与管道组合
+```
 
 ## 测试
 
