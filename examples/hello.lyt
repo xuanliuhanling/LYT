@@ -1,7 +1,17 @@
-# 示例：你好，LYT
-let name = "LYT"
-print("你好，" + name)
+# 示例：LYT 语言特性速览（运行时每段会先打印说明）
+print("========================================")
+print("LYT 示例程序 · 语言特性速览")
+print("========================================")
 
+print("")
+print("【1】字符串拼接与输出")
+print("    把 \"你好，\" 和 \"LYT\" 用 + 拼接，然后交给 print 输出")
+print("    结果 ->", "你好，" + "LYT")
+
+print("")
+print("【2】结构体（带默认值）+ 函数 + 整数运算")
+print("    struct Point 定义字段默认值 x=0、y=0")
+print("    Point(3, 4) 按位置构造，Point() 使用默认值 (0, 0)")
 struct Point {
     x: 0,
     y: 0
@@ -14,5 +24,23 @@ fn distance_sq(a, b) {
 }
 
 let p = Point(3, 4)
-print("距离平方 =", distance_sq(p, Point()))
-print([1, 2, 3] |> len)
+let o = Point()
+print("    distance_sq 计算 (3-0)^2 + (4-0)^2，结果 ->", distance_sq(p, o))
+
+print("")
+print("【3】管道运算符 |> 与内置函数 len")
+print("    x |> f 等价于 f(x)，所以 [1, 2, 3] |> len 就是 len([1, 2, 3])")
+print("    结果 ->", [1, 2, 3] |> len)
+
+print("")
+print("【4】数组 + for-in 循环 + range")
+var squares = []
+for i in range(1, 6) {
+    push(squares, i * i)
+}
+print("    把 1 到 5 的平方依次 push 进数组，结果 ->", squares)
+
+print("")
+print("========================================")
+print("示例结束：字符串 / 结构体 / 函数 / 管道 / 循环 均演示完成")
+print("========================================")

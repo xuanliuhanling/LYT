@@ -74,6 +74,8 @@ print(hero.name, 10 |> heal)   # 冒险者 110
 
 ## 示例程序
 
+每个示例运行时会先输出本段演示的语言特性与预期说明，可直接用于现场演示：
+
 ```bash
 python -m lyt examples/hello.lyt            # 结构体、函数、管道入门
 python -m lyt examples/fizzbuzz.lyt         # 条件分支与循环
