@@ -9,6 +9,9 @@ Thumbs.db
 .vscode/
 *.swp
 
+# Office 临时文件
+~$*
+
 # Python
 __pycache__/
 *.py[cod]
