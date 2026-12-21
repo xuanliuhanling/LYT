@@ -235,7 +235,7 @@ def add_table(slide, x, y, w, h, rows, col_widths, font_size=11.5,
 
 # ---------- 数据读取 ----------
 def read_benchmark_data():
-    py_med, lyt_med, ratio = "0.0411", "2.6364", "64.1"
+    py_med, lyt_med, ratio = "0.0525", "2.6004", "49.5"
     report = ROOT / "benchmarks" / "性能测试报告.md"
     if report.exists():
         text = report.read_text(encoding="utf-8")
@@ -304,7 +304,7 @@ def get_git_log():
 
 
 # ---------- 各页 ----------
-def slide_cover(prs):
+def slide_cover(prs, ratio):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_bg(slide)
     # 左侧装饰
@@ -334,7 +334,7 @@ def slide_cover(prs):
         {"text": "性能基准报告、开发指南 / AI Skill，以及 Agent 编写的应用程序。",
          "size": 14, "color": MUTED},
     ])
-    chips = ["解释型通用语言", "纯 Python 实现", "29 个黑盒测试", "64.1x 性能对比", "Agent 应用 ≥250 行"]
+    chips = ["解释型通用语言", "纯 Python 实现", "29 个黑盒测试", f"{ratio}x 性能对比", "Agent 应用 ≥250 行"]
     x = 1.0
     for chip in chips:
         w = 0.34 + len(chip) * 0.145
@@ -613,10 +613,64 @@ def eval_binary(self, op, left, right, line):
         y += 1.27
 
 
+def slide_errors(prs, page):
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    add_bg(slide)
+    add_header(slide, page, "07  /  ERROR HANDLING", "错误处理：类型 + 行号 + 中文说明",
+               "解释器统一抛出 LytError(message, line, kind)，输出到 stderr 并以退出码 1 结束")
+    examples = [
+        ("① 词法错误", "lexer.py", ACCENT3,
+         "let x = @",
+         "[LYT 词法错误] 第 1 行：无法识别的字符 '@'"),
+        ("② 语法错误", "parser.py", ACCENT2,
+         "if true print(1)",
+         "[LYT 语法错误] 第 1 行：代码块需要以 '{' 开始（实际遇到 'print'）"),
+        ("③ 运行时错误", "interpreter.py", "F87171",
+         "let x = 1 / 0",
+         "[LYT 运行时错误] 第 1 行：除数不能为 0"),
+    ]
+    y = 1.8
+    for title, module, color, code_line, err_line in examples:
+        add_card(slide, 0.7, y, 6.15, 1.58, fill=PANEL)
+        add_text(slide, 0.95, y + 0.13, 3.2, 0.3, [
+            {"text": title, "size": 13, "bold": True, "color": color},
+        ])
+        add_text(slide, 4.4, y + 0.17, 2.2, 0.26, [
+            {"text": module, "size": 10, "color": MUTED, "font": "Consolas", "align": PP_ALIGN.RIGHT},
+        ])
+        add_text(slide, 0.95, y + 0.5, 5.65, 0.3, [
+            {"text": "源码：" + code_line, "size": 10.8, "color": CODE_TEXT, "font": "Consolas"},
+        ])
+        add_text(slide, 0.95, y + 0.86, 5.68, 0.62, [
+            {"text": err_line, "size": 9.7, "color": color, "font": "Consolas", "line_spacing": 1.05},
+        ])
+        y += 1.7
+
+    add_card(slide, 7.15, 1.8, 5.48, 5.08)
+    add_title_in_card(slide, 7.4, 1.95, 5.0, "统一错误模型")
+    add_bullets(slide, 7.4, 2.42, 4.98, 2.9, [
+        "所有错误由解释器统一产生，不是测试里特判",
+        "格式：[LYT 错误类型] 第 N 行：消息（stderr 输出）",
+        "词法错误：未闭合字符串、未知转义、非法字符",
+        "语法错误：缺少 {、表达式不完整、无效赋值目标",
+        "运行时错误：除零、未定义变量、越界、类型不匹配、修改 let、参数个数不符、断言失败等",
+        "任意脚本触发同类错误都走同一流程",
+    ], size=10.8, gap=6)
+
+    add_rect(slide, 7.4, 5.55, 4.98, 1.08, ACCENT_DARK, line=None)
+    add_text(slide, 7.62, 5.66, 4.6, 0.32, [
+        {"text": "$ python tests/run_tests.py err", "size": 10.8, "bold": True, "color": ACCENT, "font": "Consolas"},
+    ])
+    add_text(slide, 7.62, 6.02, 4.6, 0.45, [
+        {"text": "15 个错误用例（15_err ~ 29_err）全部通过；异常退出码 1，正常 0，用法错误 2",
+         "size": 9.4, "color": TEXT, "line_spacing": 1.15},
+    ])
+
+
 def slide_tests(prs, page, test_count):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_bg(slide)
-    add_header(slide, page, "07  /  BLACK-BOX TESTING", "完整黑盒测试集：29 个用例一键回归",
+    add_header(slide, page, "08  /  BLACK-BOX TESTING", "完整黑盒测试集：29 个用例一键回归",
                "测试脚本全部使用 LYT 语言编写，运行器以独立进程执行，从外部验证解释器行为")
     add_stat_card(slide, 0.7, 1.78, 1.95, 1.28, str(test_count), "测试用例总数")
     add_stat_card(slide, 2.79, 1.78, 1.95, 1.28, "29/29", "当前全部通过", GOOD)
@@ -669,7 +723,7 @@ def slide_tests(prs, page, test_count):
 def slide_benchmark(prs, page, bench):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_bg(slide)
-    add_header(slide, page, "08  /  PERFORMANCE", "性能测试：与 Python 同算法对比",
+    add_header(slide, page, "09  /  PERFORMANCE", "性能测试：与 Python 同算法对比",
                "benchmarks/benchmark.lyt 与 benchmark.py 算法、规模完全一致；3 次运行取中位数")
     workloads = ["count_primes(20000) 素数计数", "fib(21) 递归斐波那契", "冒泡排序 300 个伪随机数 + 求和"]
     x = 0.7
@@ -736,7 +790,7 @@ def slide_benchmark(prs, page, bench):
 def slide_ai_docs(prs, page):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_bg(slide)
-    add_header(slide, page, "09  /  DOCS & AI SKILL", "开发指南与 AI Skill：让人和 Agent 都能写好 LYT",
+    add_header(slide, page, "10  /  DOCS & AI SKILL", "开发指南与 AI Skill：让人和 Agent 都能写好 LYT",
                "交付面向人类的完整文档，同时提供可直接被编程 Agent 加载的 Skill 与 AGENTS.md")
     docs = [
         ("LYT语法规则.md", "docs/", "11 节规范 + EBNF 文法 + 完整示例\n类型系统、优先级表、11 个内置函数\n错误分类与输出格式说明"),
@@ -787,7 +841,7 @@ def slide_ai_docs(prs, page):
 def slide_app(prs, page, app_loc, demo_lines):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_bg(slide)
-    add_header(slide, page, "10  /  AGENT APPLICATION", "编程 Agent 用 LYT 开发的应用程序：地牢探险",
+    add_header(slide, page, "11  /  AGENT APPLICATION", "编程 Agent 用 LYT 开发的应用程序：地牢探险",
                "app/dungeon.lyt —— 完全使用 LYT 编写的中文文字 RPG，附脚本化演示输入与真实开发记录")
     add_card(slide, 0.7, 1.78, 6.0, 5.05)
     add_title_in_card(slide, 0.96, 1.94, 5.5, "功能与设计亮点")
@@ -809,10 +863,10 @@ def slide_app(prs, page, app_loc, demo_lines):
     add_code_block(slide, 7.18, 2.38, 5.22, 4.22, code, size=8.9, title="demo output（前 15 行）")
 
 
-def slide_git(prs, page):
+def slide_git(prs, page, ratio):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_bg(slide)
-    add_header(slide, page, "11  /  VERSION CONTROL & SUMMARY", "Git 版本管理、交付总结与展望",
+    add_header(slide, page, "12  /  VERSION CONTROL & SUMMARY", "Git 版本管理、交付总结与展望",
                "所有工作均纳入 Git 历史，按功能拆分为可追溯的里程碑提交")
     add_card(slide, 0.7, 1.78, 6.45, 5.05)
     add_title_in_card(slide, 0.96, 1.94, 5.9, "Git 提交历史（milestones）")
@@ -830,7 +884,7 @@ def slide_git(prs, page):
     add_text(slide, 7.68, 2.4, 4.72, 2.0, [
         {"text": "✓ 语法规则文档与 EBNF", "size": 11.5, "color": TEXT, "space_after": 4},
         {"text": "✓ 解释器源程序（零依赖，29 测试全过）", "size": 11.5, "color": TEXT, "space_after": 4},
-        {"text": "✓ 性能测试脚本与对比报告（64.1x）", "size": 11.5, "color": TEXT, "space_after": 4},
+        {"text": f"✓ 性能测试脚本与对比报告（{ratio}x）", "size": 11.5, "color": TEXT, "space_after": 4},
         {"text": "✓ 开发指南 + 面向 AI 的 Skill 文档", "size": 11.5, "color": TEXT, "space_after": 4},
         {"text": "✓ Agent 开发的应用 ≥200 行 + 开发记录", "size": 11.5, "color": TEXT, "space_after": 4},
         {"text": "✓ 系统介绍 PPT 与完整 Git 历史", "size": 11.5, "color": TEXT},
@@ -881,18 +935,19 @@ def main():
     prs.slide_width = Inches(13.333)
     prs.slide_height = Inches(7.5)
 
-    slide_cover(prs)
+    slide_cover(prs, ratio)
     slide_overview(prs, 2, stats)
     slide_design(prs, 3)
     slide_syntax(prs, 4)
     slide_rules(prs, 5)
     slide_architecture(prs, 6)
     slide_details(prs, 7)
-    slide_tests(prs, 8, stats["test_count"])
-    slide_benchmark(prs, 9, {"py": py_med, "lyt": lyt_med, "ratio": ratio})
-    slide_ai_docs(prs, 10)
-    slide_app(prs, 11, stats["app_loc"], demo_lines)
-    slide_git(prs, 12)
+    slide_errors(prs, 8)
+    slide_tests(prs, 9, stats["test_count"])
+    slide_benchmark(prs, 10, {"py": py_med, "lyt": lyt_med, "ratio": ratio})
+    slide_ai_docs(prs, 11)
+    slide_app(prs, 12, stats["app_loc"], demo_lines)
+    slide_git(prs, 13, ratio)
     slide_thanks(prs)
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)

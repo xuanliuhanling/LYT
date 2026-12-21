@@ -90,7 +90,7 @@ python -m lyt examples/closure_counter.lyt  # 闭包、结构体与管道组合
 
 ## 性能
 
-`benchmarks/run_benchmark.py` 用相同算法对比 LYT 与 CPython（素数计数、递归斐波那契、冒泡排序），实测 LYT 耗时约为 Python 的 64 倍，输出完全一致。详见 [benchmarks/性能测试报告.md](benchmarks/性能测试报告.md)。
+`benchmarks/run_benchmark.py` 用相同算法对比 LYT 与 CPython（素数计数、递归斐波那契、冒泡排序），实测 LYT 耗时约为 Python 的 49.5 倍，输出完全一致。详见 [benchmarks/性能测试报告.md](benchmarks/性能测试报告.md)。
 
 ## 版本管理
 
